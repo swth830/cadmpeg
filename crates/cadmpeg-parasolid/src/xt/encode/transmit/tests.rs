@@ -564,7 +564,13 @@ fn a_face_tolerance_states_its_metre_value() {
         .map(crate::xt::topology::FaceFields::tolerance)
         .collect();
     assert_eq!(tolerances.len(), 6);
-    assert_eq!(tolerances.iter().filter(|value| **value == 0.0).count(), 5);
+    assert_eq!(
+        tolerances
+            .iter()
+            .filter(|value| **value == crate::xt::driver::MISSING_TOLERANCE)
+            .count(),
+        5
+    );
     assert!(tolerances
         .iter()
         .any(|value| (value - 0.000_025).abs() <= 1.0e-18));
@@ -592,7 +598,7 @@ fn every_written_node_frames_under_the_base_schema() {
             count(kind::LINE),
             count(kind::PLANE),
         ],
-        [1, 1, 1, 6, 6, 12, 24, 8, 8, 12, 6]
+        [1, 2, 2, 6, 6, 12, 24, 8, 8, 12, 6]
     );
     assert_eq!(
         records.nodes().last().map(|node| node.range().end),
