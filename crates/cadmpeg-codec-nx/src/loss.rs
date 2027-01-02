@@ -96,6 +96,8 @@ cadmpeg_ir::loss_codes! {
     /// A `DATUM_CSYS` or a `DATUM_PLANE` states an input or a value that the
     /// decoder does not read or does not understand.
     FeatureDatumInputUnread => ("feature.datum-input-unread", Warning, FeatureHistoryRetained),
+    /// The part has a feature history that the decoder does not read.
+    FeatureHistoryUnread => ("feature.history-unread", Warning, FeatureHistoryRetained),
     CombineToolDispositionUnresolved => ("feature.combine-tool-disposition-unresolved", Warning, FeatureHistoryRetained),
     SketchNativeSemantics => ("sketch.native-semantics", Warning, FeatureHistoryRetained),
     SketchConstraintsUnread => ("sketch.constraints-unread", Warning, FeatureHistoryRetained),
@@ -429,6 +431,7 @@ mod tests {
                 "feature.output-lineage-incomplete",
                 "feature.construction-incomplete",
                 "feature.datum-input-unread",
+                "feature.history-unread",
                 "feature.combine-tool-disposition-unresolved",
                 "sketch.native-semantics",
                 "sketch.constraints-unread",

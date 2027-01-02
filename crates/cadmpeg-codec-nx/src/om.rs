@@ -675,6 +675,9 @@ pub(crate) struct Section<'a> {
     cached_operation_labels: Arc<[OperationLabel<'a>]>,
 }
 
+/// The class that a section with a feature history declares.
+pub(crate) const HISTORY_CLASS: &str = "UGS::FEATURE_RECORD";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct OperationLabel<'a> {
     pub(crate) header: OperationHeader,
@@ -1144,6 +1147,18 @@ impl<'a> Section<'a> {
                 &self.cached_operation_labels,
             )
         })
+    }
+
+    /// Whether the section declares the records of a feature history.
+    pub(crate) fn declares_history(&self) -> bool {
+        self.types
+            .iter()
+            .any(|definition| definition.name == HISTORY_CLASS)
+    }
+
+    /// Whether the section has an operation whose header reads.
+    pub(crate) fn has_operations(&self) -> bool {
+        !self.operation_headers.is_empty()
     }
 
     fn declares_operation_state(&self) -> bool {

@@ -3647,6 +3647,31 @@ pub(super) fn feature_history_sections<'a>(
     }))
 }
 
+/// Whether the part declares a feature history from which no operation reads. The
+/// forms of a section that the decoder does not frame declare it by the same
+/// name.
+pub(super) fn has_unread_history(container: &Container) -> Result<bool, CodecError> {
+    let sections = container.om_sections()?;
+    let history = feature_history_sections(container, &sections, None)?;
+    let linked = history.iter().map(|section| section.position);
+    let linked = linked.collect::<BTreeSet<_>>();
+    let mut declared = false;
+    for (position, (_, section)) in sections.iter().enumerate() {
+        if section.declares_history() {
+            if !linked.contains(&position) || !section.has_operations() {
+                return Ok(true);
+            }
+            declared = true;
+        }
+    }
+    let part = container.part_entry();
+    let part = part.and_then(|entry| entry.payload_in(&container.data));
+    Ok(!declared
+        && part.is_some_and(|(_, bytes)| {
+            cadmpeg_core::bytes::find(bytes, crate::om::HISTORY_CLASS.as_bytes()).is_some()
+        }))
+}
+
 fn try_visit_feature_history_operation_records(
     container: &Container,
     mut visit: impl FnMut(

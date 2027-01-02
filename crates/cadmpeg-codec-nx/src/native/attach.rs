@@ -649,6 +649,7 @@ fn attach_records(
         &annotation_stream,
     )?;
     expressions::note_expression_parameters(&model.om.expressions, annotations);
+    charge_unread_history(&scan.container, losses)?;
     attach_feature_operations(ctx, ir, &mut history, model, scan, annotations, losses)?;
     let namespace = ir.native.own_mut(token);
     NATIVE_CATALOGUE
@@ -1333,6 +1334,20 @@ fn picked_face(feature: &FeatureId, label: u32, earlier: Earlier<'_>) -> Option<
             _ => None,
         },
     })
+}
+
+/// Charges a feature history from which the decoder reads no operation.
+fn charge_unread_history(
+    container: &crate::container::Container,
+    losses: &mut Vec<LossNote>,
+) -> Result<(), CodecError> {
+    if crate::native::features::has_unread_history(container)? {
+        losses.push(NxLossCode::FeatureHistoryUnread.note(
+            "The part declares a feature history from which the decoder reads no operation. The \
+             design states no features of it.",
+        ));
+    }
+    Ok(())
 }
 
 fn attach_feature_operations(

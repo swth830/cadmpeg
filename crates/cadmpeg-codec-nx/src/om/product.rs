@@ -5,6 +5,10 @@
 
 use cadmpeg_core::printable::PrintableString;
 
+/// The names of the product in front of its version. The version 2606 has the
+/// second one.
+const PRODUCTS: [&str; 2] = ["NX ", "Designcenter "];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ProductText<S>(PrintableString<S>);
 
@@ -12,8 +16,10 @@ impl<S: cadmpeg_core::printable::ImmutableText> ProductText<S> {
     fn new(value: S) -> Result<Self, &'static str> {
         let value = PrintableString::new(value)
             .map_err(|_| "product_version/version: requires printable ASCII")?;
-        if !value.as_str().starts_with("NX ") || value.as_str().len() > 253 {
-            return Err("product_version/version: requires NX-prefixed text of at most 253 bytes");
+        let text = value.as_str();
+        let is_product = PRODUCTS.iter().any(|product| text.starts_with(product));
+        if !is_product || text.len() > 253 {
+            return Err("product_version/version: requires a product name and at most 253 bytes");
         }
         Ok(Self(value))
     }
@@ -89,8 +95,24 @@ impl<'a> ProductRecord<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::ProductText;
+    use super::{ProductRecord, ProductRecordForm, ProductText};
     use cadmpeg_core::serde_erase::json;
+
+    #[test]
+    fn each_name_of_the_product_reads() {
+        for text in ["NX 1980.1700", "NX 2312.1700 ", "Designcenter 2606.1700"] {
+            let length = u8::try_from(text.len() + 2).unwrap();
+            for (head, form) in [
+                (&[0x04, 0x01][..], ProductRecordForm::Modern),
+                (&[0x01], ProductRecordForm::LegacyFeature),
+            ] {
+                let record = [head, &[length], text.as_bytes(), &[0x00]].concat();
+                let read = ProductRecord::read(&record, form).unwrap();
+                assert_eq!(read.text().as_str(), text);
+                assert_eq!(read.byte_len(), record.len());
+            }
+        }
+    }
 
     #[test]
     fn product_text_preserves_wire_and_length_bound() {
@@ -103,7 +125,14 @@ mod tests {
             serde_json::from_str::<ProductText<String>>(&wire).unwrap(),
             value
         );
-        for text in ["NX", "NX μ", "NX \n", &format!("NX {}", "x".repeat(251))] {
+        for text in [
+            "NX",
+            "Designcenter",
+            "Other 2606.1700",
+            "NX μ",
+            "NX \n",
+            &format!("NX {}", "x".repeat(251)),
+        ] {
             assert!(ProductText::new(text).is_err());
             let error =
                 serde_json::from_str::<ProductText<String>>(&json::to_string(text).unwrap())

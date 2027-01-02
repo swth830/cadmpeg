@@ -251,8 +251,8 @@ A size-framed OM section can identify its internal record area with a
 section-relative little-endian pointer after its type registry. The pointer is
 valid only when it is the unique `u32 LE` word whose target is forward from the
 pointer, remains inside the same size-framed section, and begins with three
-`u32 LE` control words followed by `04|05 01 text_length:u8 "NX " product_text
-00`. When this pointer exists, the field registry ends at the pointer word;
+`u32 LE` control words followed by `04|05 01 text_length:u8 product_text 00`. The
+`product_text` begins with `NX ` or, in the version 2606, with `Designcenter `. When this pointer exists, the field registry ends at the pointer word;
 every length-framed `m_` declaration before it belongs to that registry. The
 pointed record area extends to the size-framed section boundary.
 Legacy feature-history sections use the same section boundary and operation
@@ -260,13 +260,14 @@ headers with a legacy record-area pointer form. The section must declare
 `UGS::FEATURE_RECORD`. A unique five-byte lane `01 relative:u32 LE` identifies
 the pointer; the record-area control prefix begins at
 `section_offset + relative + 1`. It contains three `u32 LE` control words,
-followed by `01 text_length:u8 "NX " product_text 00`, and extends to the
+followed by `01 text_length:u8 product_text 00`, and extends to the
 size-framed section boundary. The legacy product frame is selected only for a
 feature-history section and does not change the modern product-frame grammar.
 Feature-history sections are traversed in ascending physical section-offset
 order. Multiple validated segment-index links to one section identify one
 semantic feature-history section; the complete segment-link set remains raw
-container linkage. Operations within a section retain record order.
+container linkage. A part that declares `UGS::FEATURE_RECORD` and gives no operation
+charges `nx/feature.history-unread`. This includes a section whose frame does not read. Operations within a section retain record order.
 Within a feature-history record area, an operation header is encoded as the
 marker `80 cd 01 04 01, shifted-f64, ff ff`, four object-index slots, then
 an optional `03 length:u8 name 00` label frame. The shifted binary64 value is
@@ -828,7 +829,7 @@ without a distinct root/control block numbers its first column block zero.
 
 An offset-only store contains exactly one self-framed product/version header in
 the combined control and first-data-block span:
-`(04|05) 01 text_length:u8 "NX " version_text 00`. `text_length` equals the
+`(04|05) 01 text_length:u8 product_text 00`. `text_length` equals the
 printable text length plus two. Store metadata may precede the header inside
 either bounded block. An ID-bounded store in a size-framed part section uses the
 same header with first byte `04`, `05`, or `06`.
@@ -1189,7 +1190,7 @@ or record position, and retains persistent-handle bytes as serialized. Equal
 canonical graphs in the same directory entry remain position-dependent because
 no serialized owner distinguishes them.
 
-The bytes at `oid_end` begin `(04|05|06) 01, declared_len:u8, version_text[declared_len-2], 00`. `version_text` is printable ASCII beginning with `NX ` and may end in a space. The registry then has a reference-list region, a class region, and a member region. A reference-list declaration is `declared_len:u8, name[declared_len-1], code:u8`; `name` is printable ASCII beginning with `UGS::`, and the region ends with `01`. A class declaration is `declared_len:u8, name[declared_len-1], storage_code:token, base:token, schema_fingerprint[8], reference:token`; the class region normally ends with `02`. An alternate class/member boundary may place one opaque separator byte between the final class tail and the first member declaration; that byte is outside both declarations. A member declaration has the same length framing with a printable name, followed by `storage_code:token, owner:token`. Plain printable declarations after a complete `m_` head form independent fields when their exact frames consume the bounded lane and their owners join same-section classes. Class and field ordinals count declarations in their own regions. Incomplete declarations retain their bounded raw bytes without borrowing following bytes.
+The bytes at `oid_end` begin `(04|05|06) 01, declared_len:u8, version_text[declared_len-2], 00`. `version_text` is printable ASCII beginning with `NX ` or `Designcenter ` and may end in a space. The registry then has a reference-list region, a class region, and a member region. A reference-list declaration is `declared_len:u8, name[declared_len-1], code:u8`; `name` is printable ASCII beginning with `UGS::`, and the region ends with `01`. A class declaration is `declared_len:u8, name[declared_len-1], storage_code:token, base:token, schema_fingerprint[8], reference:token`; the class region normally ends with `02`. An alternate class/member boundary may place one opaque separator byte between the final class tail and the first member declaration; that byte is outside both declarations. A member declaration has the same length framing with a printable name, followed by `storage_code:token, owner:token`. Plain printable declarations after a complete `m_` head form independent fields when their exact frames consume the bounded lane and their owners join same-section classes. Class and field ordinals count declarations in their own regions. Incomplete declarations retain their bounded raw bytes without borrowing following bytes.
 
 The part member `m_objectStateCollection` has trailing code `78`. The code is
 not a section-local class ordinal: the UG_PART class registry declares
@@ -1209,7 +1210,7 @@ The offset-only form does not assign one fixed-width object ID to every record. 
 
 A bounded offset-only store control lane selects one control-array form. A zero-prefixed form is an atomic array of four-byte words wholly contained in the control block. Each word is `00, value:u24 LE`; the array is nonempty and its byte length is divisible by four. Values retain their zero-based word order and byte offsets. A nonzero prefix byte or incomplete final word excludes this form. When the same bytes also form the prefix of a product-anchored lane that crosses the control boundary mid-value, the complete product-anchored lane is authoritative; both forms decode the overlapping prefix values identically.
 
-A product-anchored form has an optional one-to-three-byte unsigned little-endian leading value, followed by a nonempty aligned array of `value:u32 LE`, followed immediately by the unique self-framed `04|05 01 ... "NX " ... 00` product record in the control block or first column block. The lane begins at the control-block start. It continues through the first column block only when the physical control boundary splits one aligned array value. An aligned control boundary does not extend the lane into the first column block. The leading value width equals the product-record offset from the control-block start modulo four and aligns the following array to its own four-byte boundary. A value smaller than the same section's total control-plus-column block count addresses the block at that ordinal; other values remain unbound. Bytes following the product record belong to independent bounded fields in the block that carries them. Multiple product records in the control-plus-first-column span or a partial aligned value invalidates this form.
+A product-anchored form has an optional one-to-three-byte unsigned little-endian leading value, followed by a nonempty aligned array of `value:u32 LE`, followed immediately by the unique self-framed `04|05 01 ... product_text 00` product record in the control block or first column block. The lane begins at the control-block start. It continues through the first column block only when the physical control boundary splits one aligned array value. An aligned control boundary does not extend the lane into the first column block. The leading value width equals the product-record offset from the control-block start modulo four and aligns the following array to its own four-byte boundary. A value smaller than the same section's total control-plus-column block count addresses the block at that ordinal; other values remain unbound. Bytes following the product record belong to independent bounded fields in the block that carries them. Multiple product records in the control-plus-first-column span or a partial aligned value invalidates this form.
 
 Independently of the control-block form, complete `e0, handle:u32 BE` and four-byte high-nibble-`c` tagged-reference tokens are retained in byte order within the bounded control block. Record-ordinal tokens are not defined for offset-only control storage and are excluded.
 

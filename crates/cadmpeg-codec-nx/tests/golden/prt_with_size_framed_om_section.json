@@ -364,6 +364,18 @@
           },
           "message": "The Parasolid stream at stream@209 declares schema \"SCH_TEST_1_9999\", which has no declared grammar. It was admitted as the `parasolid:unknown` residual layer without substituting another schema grammar; bounded structural recovery retains the source stream.",
           "severity": "warning"
+        },
+        {
+          "code": {
+            "kind": "namespaced",
+            "value": {
+              "code": "feature.history-unread",
+              "kind": "feature_history_retained",
+              "namespace": "nx"
+            }
+          },
+          "message": "The part declares a feature history from which the decoder reads no operation. The design states no features of it.",
+          "severity": "warning"
         }
       ],
       "notes": [

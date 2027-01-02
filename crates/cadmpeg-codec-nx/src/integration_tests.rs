@@ -92,6 +92,7 @@ mod skin_classes;
 mod swp104;
 mod symbolic_thread;
 mod topology;
+mod unread_history;
 
 fn decode(bytes: Vec<u8>) -> EditableDecodeResult {
     EditableDecodeResult::from(decode_prt(bytes))
